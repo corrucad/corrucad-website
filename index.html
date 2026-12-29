@@ -10,7 +10,7 @@
     </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CorruCAD v3.0 | Precision Corrugated CAD, Pricing Engine & COSI 1.0</title>
+    <title>CorruCAD v3.1 | Precision Corrugated CAD Pricing Engine</title>
     <meta name="description" content="Professional engineering tool for corrugated packaging. Generate FEFCO geometry, calculate $/ton fiber costs, and export DXF, Kiwiplan CSV, and VDW/FEFCO COSI 1.0 machine setup JSON.">
     <link rel="canonical" href="https://www.corrucad.com/" />
     <link rel="icon" href="/favicon.png" type="image/png" sizes="192x192">
@@ -26,7 +26,7 @@
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
       "name": "CorruCAD",
-      "version": "3.0",
+      "version": "3.1",
       "description": "Professional engineering tool for corrugated packaging design, pricing, and Industry 4.0 COSI 1.0 machine setup.",
       "applicationCategory": "BusinessApplication",
       "operatingSystem": "Web",
@@ -58,13 +58,13 @@
 
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.corrucad.com/">
-    <meta property="og:title" content="CorruCAD v3.0 | Precision Corrugated CAD, Pricing Engine & COSI 1.0">
+    <meta property="og:title" content="CorruCAD v3.1 | Precision Corrugated CAD, Pricing Engine & COSI 1.0">
     <meta property="og:description" content="Industrial engineering tool for corrugated design. Generate FEFCO geometry, calculate $/ton fiber costs, and export DXF, Kiwiplan CSV, and COSI 1.0 JSON payloads.">
     <meta property="og:image" content="https://www.corrucad.com/social-preview.png">
 
     <meta property="twitter:card" content="summary_large_image">
     <meta property="twitter:url" content="https://www.corrucad.com/">
-    <meta property="twitter:title" content="CorruCAD v3.0 | Precision Corrugated CAD & COSI 1.0">
+    <meta property="twitter:title" content="CorruCAD v3.1 | Precision Corrugated CAD & COSI 1.0">
     <meta property="twitter:description" content="Professional corrugated engineering: $/ton math, FEFCO designs, Kiwiplan scheduling, and COSI 1.0 converting machine automation.">
     <meta property="twitter:image" content="https://www.corrucad.com/social-preview.png">
     
@@ -95,7 +95,7 @@
 
     <div id="root">
         <div style="position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0;">
-            <h1>CorruCAD v3.0: Industrial Corrugated Design, Estimating & COSI 1.0 Automation</h1>
+            <h1>CorruCAD v3.1: Industrial Corrugated Design, Estimating & COSI 1.0 Automation</h1>
             <p>
                 Generate production-ready FEFCO geometry for RSC, FOL, and 0401 folders. 
                 Our precision estimating engine converts $/ton paper market assumptions into 
@@ -577,14 +577,39 @@
             }).filter(l => (Math.abs(l.x1 - l.x2) > xTolerance || Math.abs(l.y1 - l.y2) > xTolerance));
         };
 
-        const generateDxfContent = (blankData, fefcoStyle, L_in, W_in, H_in) => {
-            let dxf = `0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n`;
+        const generateDxfContent = (blankData, fefcoStyle, L_in, W_in, H_in, unit = 'in') => {
+            const isMetric = unit === 'mm';
+            const unitScale = isMetric ? 25.4 : 1;
+            const insUnits = isMetric ? 4 : 1;       // 4 = Millimeters, 1 = Inches
+            const measurement = isMetric ? 1 : 0;    // 1 = Metric, 0 = English/Imperial
+            const extMaxX = (blankData.blankWidth * unitScale).toFixed(6);
+            const extMaxY = (blankData.blankHeight * unitScale).toFixed(6);
+
+            let dxf = [
+                '0', 'SECTION',
+                '2', 'HEADER',
+                '9', '$ACADVER', '1', 'AC1009',
+                '9', '$INSUNITS', '70', String(insUnits),
+                '9', '$MEASUREMENT', '70', String(measurement),
+                '9', '$EXTMIN', '10', '0.000000', '20', '0.000000', '30', '0.000000',
+                '9', '$EXTMAX', '10', extMaxX, '20', extMaxY, '30', '0.000000',
+                '0', 'ENDSEC',
+                '0', 'SECTION',
+                '2', 'ENTITIES',
+                ''
+            ].join('\n');
+
             const xTolerance = 1e-6;
             const addLine = (color, x1, y1, x2, y2) => {
                 if (Math.abs(x1 - x2) > xTolerance || Math.abs(y1 - y2) > xTolerance) {
-                    dxf += `0\nLINE\n8\n0\n62\n${color}\n10\n${x1.toFixed(6)}\n20\n${(blankData.blankHeight - y1).toFixed(6)}\n30\n0\n11\n${x2.toFixed(6)}\n21\n${(blankData.blankHeight - y2).toFixed(6)}\n31\n0\n`;
+                    const sx1 = (x1 * unitScale).toFixed(6);
+                    const sy1 = ((blankData.blankHeight - y1) * unitScale).toFixed(6);
+                    const sx2 = (x2 * unitScale).toFixed(6);
+                    const sy2 = ((blankData.blankHeight - y2) * unitScale).toFixed(6);
+                    dxf += `0\nLINE\n8\n0\n62\n${color}\n10\n${sx1}\n20\n${sy1}\n30\n0\n11\n${sx2}\n21\n${sy2}\n31\n0\n`;
                 }
             };
+
             const y_top_edge = 0; const y_bottom_edge = blankData.blankHeight; const x_left_edge = 0; const x_right_edge = blankData.blankWidth;
             const x_inner_glue_tab = blankData.dxfGlueTabPerimeterPoints.length > 0 ? blankData.dxfGlueTabPerimeterPoints[0].x : blankData.blankWidth;
             const dxfGlueTabPerimeterPoints = blankData.dxfGlueTabPerimeterPoints || [];
@@ -636,7 +661,7 @@
                 const cleanedSegments = getCleanedLineSegments(line, cutRects, glueTabInternalPoints);
                 cleanedSegments.forEach(seg => { addLine(3, seg.x1, seg.y1, seg.x2, seg.y2); });
             });
-            dxf += `0\nENDSEC\n0\nEOF`;
+            dxf += `0\nENDSEC\n0\nEOF\n`;
             return dxf;
         };
 
@@ -651,9 +676,12 @@
             const addLineToPdf = (x1, y1, x2, y2) => { doc.line(x1 + margin, y1 + margin, x2 + margin, y2 + margin); };
             
             doc.setTextColor(0, 0, 0); doc.setFontSize(10);
-            doc.text(`FEFCO ${fefcoStyle} - L:${L_in.toFixed(3)} W:${W_in.toFixed(3)} H:${H_in.toFixed(3)} (${pdfUnit})`, margin, margin / 2);
-            doc.text(`Blank: ${blankData.blankWidth.toFixed(3)} x ${blankData.blankHeight.toFixed(3)} ${pdfUnit}`, margin, margin/2 + 0.2);
-            doc.setDrawColor(255, 0, 0); doc.setLineDashPattern([], 0); doc.setLineWidth(0.02);
+         const isMetric = unit === 'mm';
+         const fmt = (valIn) => isMetric ? (valIn * 25.4).toFixed(1) : valIn.toFixed(3);
+         const labelUnit = isMetric ? 'mm' : 'in';
+         doc.text(`FEFCO ${fefcoStyle} - L:${fmt(L_in)} W:${fmt(W_in)} H:${fmt(H_in)} (${labelUnit})`, margin, margin / 2);
+         doc.text(`Blank: ${fmt(blankData.blankWidth)} x ${fmt(blankData.blankHeight)} ${labelUnit}`, margin, margin / 2 + 0.2);
+         doc.setDrawColor(255, 0, 0); doc.setLineDashPattern([], 0); doc.setLineWidth(0.02);
             
             const y_top_edge = 0; const y_bottom_edge = blankData.blankHeight; const x_left_edge = 0; const x_right_edge = blankData.blankWidth;
             const x_inner_glue_tab = blankData.dxfGlueTabPerimeterPoints.length > 0 ? blankData.dxfGlueTabPerimeterPoints[0].x : blankData.blankWidth;
@@ -881,9 +909,10 @@
                     "Score1_mm", "Score2_mm", "Score3_mm", "Score4_mm", "Score5_mm", "Notes"
                 ];
                 
-                const L_mm = Math.round(parseFloat(appState.length) * 25.4);
-                const W_mm = Math.round(parseFloat(appState.width) * 25.4);
-                const D_mm = Math.round(parseFloat(appState.height) * 25.4);
+                const isMetric = appState.unit === 'mm';
+const L_mm = Math.round(isMetric ? parseFloat(appState.length) : parseFloat(appState.length) * 25.4);
+const W_mm = Math.round(isMetric ? parseFloat(appState.width) : parseFloat(appState.width) * 25.4);
+const D_mm = Math.round(isMetric ? parseFloat(appState.height) : parseFloat(appState.height) * 25.4);
                 
                 const BlankW_mm = Math.round(results.blankDimensions.blankWidth * 25.4);
                 const BlankL_mm = Math.round(results.blankDimensions.blankHeight * 25.4);
@@ -907,7 +936,7 @@
                     new Date().toISOString().slice(0,10).replace(/-/g,""),
                     appState.boardProfile, appState.flute1,
                     L_mm, W_mm, D_mm, BlankW_mm, BlankL_mm,
-                    Score1_mm, Score2_mm, Score3_mm, Score4_mm, Score5_mm, "Generated by corru~CAD v3.0"
+                    Score1_mm, Score2_mm, Score3_mm, Score4_mm, Score5_mm, "Generated by corru~CAD v3.1"
                 ];
 
                 const csvContent = "data:text/csv;charset=utf-8," + headers.join(",") + "\n" + row.join(",");
@@ -1318,7 +1347,7 @@
                 const fileNameStr = `FEFCO_${fefcoStyle}_${displayL}x${displayW}x${displayH}${unit}`;
 
                 if (type === 'dxf') {
-                    const dxfContent = generateDxfContent(blankDimensions, fefcoStyle, L_in, W_in, H_in);
+                    const dxfContent = generateDxfContent(blankDimensions, fefcoStyle, L_in, W_in, H_in, unit);
                     const blob = new Blob([dxfContent], { type: 'application/dxf' });
                     const url = URL.createObjectURL(blob);
                     const a = document.createElement('a');
@@ -1330,8 +1359,8 @@
                     URL.revokeObjectURL(url);
                     setResults(prev => ({...prev, message: 'DXF file downloaded successfully!'}));
                 } else if (type === 'pdf') {
-                    generatePdf(blankDimensions, fefcoStyle, L_in, W_in, H_in, 'in', (msg) => setResults(prev => ({...prev, message: msg})), fileNameStr);
-                }
+                 generatePdf(blankDimensions, fefcoStyle, L_in, W_in, H_in, unit, (msg) => setResults(prev => ({...prev, message: msg})), fileNameStr);
+             }
             };
             
             const { blankDimensions, outsideDimensions, squareFootage, wastePercentage, quoteResults, message, inchesOfRule } = results;
@@ -1400,10 +1429,8 @@
                             <span>corru</span><span className="text-orange-500 text-5xl md:text-6xl font-normal mx-1" style={{ transform: 'translateY(2px)' }}>~</span><span className="font-black">CAD</span>
                         </h1>
                         <div className="mt-1 flex items-center justify-center gap-2">
-                            <span className="text-md text-gray-700 font-semibold">v3.0 - Precision CAD &amp; COSI 1.0 Connected</span>
-                            <span className="bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs px-2.5 py-0.5 rounded-full font-bold inline-flex items-center gap-1 shadow-sm">
-                                <CpuIcon size={12} className="text-indigo-600" /> Industry 4.0
-                            </span>
+                            <span className="text-md text-gray-700 font-semibold">v3.1 - Precision CAD and Estimating</span>
+                            
                         </div>
                     </div>
 

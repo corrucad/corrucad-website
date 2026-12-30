@@ -10,8 +10,8 @@
     </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CorruCAD v3.1 | Precision Corrugated CAD Pricing Engine</title>
-    <meta name="description" content="Professional engineering tool for corrugated packaging. Generate FEFCO geometry, calculate $/ton fiber costs, and export DXF, Kiwiplan CSV, and VDW/FEFCO COSI 1.0 machine setup JSON.">
+    <title>CorruCAD v3.3 | Precision Corrugated CAD Pricing Engine</title>
+    <meta name="description" content="Professional engineering tool for corrugated packaging. Generate FEFCO geometry, calculate $/ton fiber costs, estimate EMBA QS ULTIMA run times, and export DXF, Kiwiplan CSV, and VDW/FEFCO COSI 1.0 machine setup JSON.">
     <link rel="canonical" href="https://www.corrucad.com/" />
     <link rel="icon" href="/favicon.png" type="image/png" sizes="192x192">
     
@@ -26,8 +26,8 @@
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
       "name": "CorruCAD",
-      "version": "3.1",
-      "description": "Professional engineering tool for corrugated packaging design, pricing, and Industry 4.0 COSI 1.0 machine setup.",
+      "version": "3.3",
+      "description": "Professional engineering tool for corrugated packaging design, pricing, run-time estimation, and Industry 4.0 COSI 1.0 machine setup.",
       "applicationCategory": "BusinessApplication",
       "operatingSystem": "Web",
       "author": {
@@ -58,13 +58,13 @@
 
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.corrucad.com/">
-    <meta property="og:title" content="CorruCAD v3.1 | Precision Corrugated CAD, Pricing Engine & COSI 1.0">
-    <meta property="og:description" content="Industrial engineering tool for corrugated design. Generate FEFCO geometry, calculate $/ton fiber costs, and export DXF, Kiwiplan CSV, and COSI 1.0 JSON payloads.">
+    <meta property="og:title" content="CorruCAD v3.3 | Precision Corrugated CAD, Pricing Engine & COSI 1.0">
+    <meta property="og:description" content="Industrial engineering tool for corrugated design. Generate FEFCO geometry, calculate $/ton fiber costs, estimate EMBA run times, and export DXF, Kiwiplan CSV, and COSI 1.0 JSON payloads.">
     <meta property="og:image" content="https://www.corrucad.com/social-preview.png">
 
     <meta property="twitter:card" content="summary_large_image">
     <meta property="twitter:url" content="https://www.corrucad.com/">
-    <meta property="twitter:title" content="CorruCAD v3.1 | Precision Corrugated CAD & COSI 1.0">
+    <meta property="twitter:title" content="CorruCAD v3.3 | Precision Corrugated CAD & COSI 1.0">
     <meta property="twitter:description" content="Professional corrugated engineering: $/ton math, FEFCO designs, Kiwiplan scheduling, and COSI 1.0 converting machine automation.">
     <meta property="twitter:image" content="https://www.corrucad.com/social-preview.png">
     
@@ -95,11 +95,11 @@
 
     <div id="root">
         <div style="position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0;">
-            <h1>CorruCAD v3.1: Industrial Corrugated Design, Estimating & COSI 1.0 Automation</h1>
+            <h1>CorruCAD v3.3: Industrial Corrugated Design, Estimating & COSI 1.0 Automation</h1>
             <p>
                 Generate production-ready FEFCO geometry for RSC, FOL, and 0401 folders. 
                 Our precision estimating engine converts $/ton paper market assumptions into 
-                instant $/MSF quotes for 32 ECT and 200# Mullen board. 
+                instant $/MSF quotes for 32 ECT and 200# Mullen board, plus EMBA QS ULTIMA run-time estimates. 
                 Export DXF CAD files, Kiwiplan-ready CSVs, and VDW/FEFCO COSI 1.0 JSON machine setup payloads directly to converting equipment.
             </p>
             <nav>
@@ -111,6 +111,11 @@
     <script type="text/babel">
         const { useState, useEffect, useRef, useCallback } = React;
         const createRoot = ReactDOM.createRoot;
+
+        const sanitizePositiveNumber = (val, fallback = 1) => {
+            const n = parseFloat(val);
+            return Number.isFinite(n) && n > 0 ? n : fallback;
+        };
 
         const trackEvent = (action, label, val) => {
             console.log(`[Analytics Event] Action: ${action} | Label: ${label} | Value: ${val}`);
@@ -154,6 +159,62 @@
                 <path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/>
             </svg>
         );
+
+        // EMBA QS ULTIMA™ machine specs (from user prompt)
+        const embaMachines = {
+            '175_QS_ULTIMA': {
+                name: 'EMBA 175 QS ULTIMA™',
+                minCaliperMm: 1.2,
+                maxCaliperMm: 8.0,
+                maxSpeedSpm: 500,
+                twinFeedMaxSpm: null,
+                ratedPowerKva: 140,
+                powerConsumptionKva: [60, 80],
+                printCylinderMm: 218.3,
+                maxPrintAreaMm: [600, 1700],
+                maxUnfoldedWidthMm: 1450,
+                notes: 'Nominal print cylinder 218.3 mm (8.595")'
+            },
+            '215_QS_ULTIMA': {
+                name: 'EMBA 215 QS ULTIMA™',
+                minCaliperMm: 1.2,
+                maxCaliperMm: 8.0,
+                maxSpeedSpm: 420,
+                twinFeedMaxSpm: null,
+                ratedPowerKva: 140,
+                powerConsumptionKva: [65, 80],
+                printCylinderMm: 258.0,
+                maxPrintAreaMm: [725, 2100],
+                maxUnfoldedWidthMm: 1600,
+                notes: 'Nominal print cylinder 258 mm (10.157")'
+            },
+            '245_QS_ULTIMA': {
+                name: 'EMBA 245 QS ULTIMA™',
+                minCaliperMm: 1.2,
+                maxCaliperMm: 8.0,
+                maxSpeedSpm: 330,
+                twinFeedMaxSpm: 500,
+                ratedPowerKva: 175,
+                powerConsumptionKva: [75, 95],
+                printCylinderMm: 365.0,
+                maxPrintAreaMm: [1050, 2400],
+                maxUnfoldedWidthMm: 1850,
+                notes: 'Optional TwinFeed/DualBox: 500 sheets/min'
+            },
+            '295_QS_ULTIMA': {
+                name: 'EMBA 295 QS Ultima™',
+                minCaliperMm: 1.2,
+                maxCaliperMm: 8.0,
+                maxSpeedSpm: 300,
+                twinFeedMaxSpm: 450,
+                ratedPowerKva: 210,
+                powerConsumptionKva: [75, 100],
+                printCylinderMm: 404.0,
+                maxPrintAreaMm: [1150, 2900],
+                maxUnfoldedWidthMm: 1850,
+                notes: 'Optional TwinFeed/DualBox: 450 sheets/min; 75-100 kVA est.'
+            }
+        };
 
         // RFC 4122 Compliant UUID v5 Implementation (Name-based SHA-1)
         const generateUuidV5 = (name, namespaceStr = '6ba7b810-9dad-11d1-80b4-00c04fd430c8') => {
@@ -223,8 +284,8 @@
             }
 
             const hash = sha1(nsBytes.concat(nameBytes));
-            hash[6] = (hash[6] & 0x0f) | 0x50; // UUID version 5
-            hash[8] = (hash[8] & 0x3f) | 0x80; // RFC 4122 variant
+            hash[6] = (hash[6] & 0x0f) | 0x50;
+            hash[8] = (hash[8] & 0x3f) | 0x80;
 
             const hex = hash.map(b => (b < 16 ? '0' : '') + b.toString(16));
             return [
@@ -580,8 +641,8 @@
         const generateDxfContent = (blankData, fefcoStyle, L_in, W_in, H_in, unit = 'in') => {
             const isMetric = unit === 'mm';
             const unitScale = isMetric ? 25.4 : 1;
-            const insUnits = isMetric ? 4 : 1;       // 4 = Millimeters, 1 = Inches
-            const measurement = isMetric ? 1 : 0;    // 1 = Metric, 0 = English/Imperial
+            const insUnits = isMetric ? 4 : 1;
+            const measurement = isMetric ? 1 : 0;
             const extMaxX = (blankData.blankWidth * unitScale).toFixed(6);
             const extMaxY = (blankData.blankHeight * unitScale).toFixed(6);
 
@@ -676,12 +737,12 @@
             const addLineToPdf = (x1, y1, x2, y2) => { doc.line(x1 + margin, y1 + margin, x2 + margin, y2 + margin); };
             
             doc.setTextColor(0, 0, 0); doc.setFontSize(10);
-         const isMetric = unit === 'mm';
-         const fmt = (valIn) => isMetric ? (valIn * 25.4).toFixed(1) : valIn.toFixed(3);
-         const labelUnit = isMetric ? 'mm' : 'in';
-         doc.text(`FEFCO ${fefcoStyle} - L:${fmt(L_in)} W:${fmt(W_in)} H:${fmt(H_in)} (${labelUnit})`, margin, margin / 2);
-         doc.text(`Blank: ${fmt(blankData.blankWidth)} x ${fmt(blankData.blankHeight)} ${labelUnit}`, margin, margin / 2 + 0.2);
-         doc.setDrawColor(255, 0, 0); doc.setLineDashPattern([], 0); doc.setLineWidth(0.02);
+            const isMetric = unit === 'mm';
+            const fmt = (valIn) => isMetric ? (valIn * 25.4).toFixed(1) : valIn.toFixed(3);
+            const labelUnit = isMetric ? 'mm' : 'in';
+            doc.text(`FEFCO ${fefcoStyle} - L:${fmt(L_in)} W:${fmt(W_in)} H:${fmt(H_in)} (${labelUnit})`, margin, margin / 2);
+            doc.text(`Blank: ${fmt(blankData.blankWidth)} x ${fmt(blankData.blankHeight)} ${labelUnit}`, margin, margin / 2 + 0.2);
+            doc.setDrawColor(255, 0, 0); doc.setLineDashPattern([], 0); doc.setLineWidth(0.02);
             
             const y_top_edge = 0; const y_bottom_edge = blankData.blankHeight; const x_left_edge = 0; const x_right_edge = blankData.blankWidth;
             const x_inner_glue_tab = blankData.dxfGlueTabPerimeterPoints.length > 0 ? blankData.dxfGlueTabPerimeterPoints[0].x : blankData.blankWidth;
@@ -815,6 +876,12 @@
                 adderMode: 'per_box',
                 margin: 0, convertingCost: 0.00, printUpcharge: 0.00, freightAdder: 0.00, setupFee: 0, quantity: 1000,
                 topTenSelection: '12 x 12 x 12 (S-4125)',
+                // EMBA QS ULTIMA™ Run-Time Inputs
+                embaModel: '245_QS_ULTIMA',
+                twinFeedMode: false,
+                efficiencyPercent: 75,
+                makereadyMinutes: 15,
+                outsPerSheet: 1,
                 // COSI 1.0 Compliant Network & Machine Identifiers
                 siteId: 'plant-1',
                 machineId: 'ffg-04',
@@ -829,7 +896,7 @@
 
             const [isCosiModalOpen, setIsCosiModalOpen] = useState(false);
             const [cosiCopied, setCosiCopied] = useState(false);
-            const [handshakeState, setHandshakeState] = useState('idle'); // 'idle' | 'dispatching' | 'acknowledged'
+            const [handshakeState, setHandshakeState] = useState('idle');
             const [setupResponsePayload, setSetupResponsePayload] = useState(null);
 
             const canvasRef = useRef(null);
@@ -910,9 +977,14 @@
                 ];
                 
                 const isMetric = appState.unit === 'mm';
-const L_mm = Math.round(isMetric ? parseFloat(appState.length) : parseFloat(appState.length) * 25.4);
-const W_mm = Math.round(isMetric ? parseFloat(appState.width) : parseFloat(appState.width) * 25.4);
-const D_mm = Math.round(isMetric ? parseFloat(appState.height) : parseFloat(appState.height) * 25.4);
+                const safeL = sanitizePositiveNumber(appState.length, 1);
+                const safeW = sanitizePositiveNumber(appState.width, 1);
+                const safeH = sanitizePositiveNumber(appState.height, 1);
+                const safeQty = Math.max(1, parseInt(appState.quantity, 10) || 1);
+
+                const L_mm = Math.round(isMetric ? safeL : safeL * 25.4);
+                const W_mm = Math.round(isMetric ? safeW : safeW * 25.4);
+                const D_mm = Math.round(isMetric ? safeH : safeH * 25.4);
                 
                 const BlankW_mm = Math.round(results.blankDimensions.blankWidth * 25.4);
                 const BlankL_mm = Math.round(results.blankDimensions.blankHeight * 25.4);
@@ -931,12 +1003,12 @@ const D_mm = Math.round(isMetric ? parseFloat(appState.height) : parseFloat(appS
 
                 const row = [
                     "ORD", "NEW", `JOB-${Date.now()}`, "TEMP-CUST",
-                    appState.topTenSelection !== 'custom' ? appState.topTenSelection : `CUSTOM-${appState.length}x${appState.width}x${appState.height}`,
-                    appState.fefcoStyle, appState.quantity,
+                    appState.topTenSelection !== 'custom' ? appState.topTenSelection : `CUSTOM-${safeL}x${safeW}x${safeH}`,
+                    appState.fefcoStyle, safeQty,
                     new Date().toISOString().slice(0,10).replace(/-/g,""),
                     appState.boardProfile, appState.flute1,
                     L_mm, W_mm, D_mm, BlankW_mm, BlankL_mm,
-                    Score1_mm, Score2_mm, Score3_mm, Score4_mm, Score5_mm, "Generated by corru~CAD v3.1"
+                    Score1_mm, Score2_mm, Score3_mm, Score4_mm, Score5_mm, "Generated by corru~CAD v3.3"
                 ];
 
                 const csvContent = "data:text/csv;charset=utf-8," + headers.join(",") + "\n" + row.join(",");
@@ -950,19 +1022,38 @@ const D_mm = Math.round(isMetric ? parseFloat(appState.height) : parseFloat(appS
             };
 
             const handleStateChange = useCallback((changes) => {
-                Object.keys(changes).forEach(key => {
+                const guardedChanges = { ...changes };
+                ['length', 'width', 'height'].forEach((key) => {
+                    if (key in guardedChanges && guardedChanges[key] !== '') {
+                        const n = parseFloat(guardedChanges[key]);
+                        if (Number.isFinite(n) && n < 0) guardedChanges[key] = '1';
+                    }
+                });
+                if ('quantity' in guardedChanges && guardedChanges.quantity !== '') {
+                    const q = parseInt(guardedChanges.quantity, 10);
+                    if (Number.isFinite(q) && q < 1) guardedChanges.quantity = '1';
+                }
+
+                Object.keys(guardedChanges).forEach(key => {
                     const noisyKeys = ['outerLiner', 'innerLiner', 'medium1', 'middleLiner', 'medium2', 'priceMsf', 'flute1', 'flute2'];
-                    if (changes.topTenSelection && changes.topTenSelection !== 'custom' && noisyKeys.includes(key)) return; 
-                    if (changes.boardProfile && noisyKeys.includes(key)) return;
-                    trackEvent('update_input', key, changes[key]);
+                    if (guardedChanges.topTenSelection && guardedChanges.topTenSelection !== 'custom' && noisyKeys.includes(key)) return; 
+                    if (guardedChanges.boardProfile && noisyKeys.includes(key)) return;
+                    trackEvent('update_input', key, guardedChanges[key]);
                 });
 
                 setAppState(prevState => {
-                    let newState = { ...prevState, ...changes };
-                    const currentUnit = changes.unit || prevState.unit;
+                    let newState = { ...prevState, ...guardedChanges };
+                    const currentUnit = guardedChanges.unit || prevState.unit;
 
-                    if ('topTenSelection' in changes) {
-                        const selectedSkuName = changes.topTenSelection;
+                    if ('embaModel' in guardedChanges) {
+                        const model = embaMachines[guardedChanges.embaModel];
+                        if (model && !model.twinFeedMaxSpm) {
+                            newState.twinFeedMode = false;
+                        }
+                    }
+
+                    if ('topTenSelection' in guardedChanges) {
+                        const selectedSkuName = guardedChanges.topTenSelection;
                         if (selectedSkuName === "custom") {
                            newState.topTenSelection = "custom";
                         } else {
@@ -975,12 +1066,12 @@ const D_mm = Math.round(isMetric ? parseFloat(appState.height) : parseFloat(appS
                         }
                     }
                     
-                    if (['length', 'width', 'height'].some(key => key in changes)) {
+                    if (['length', 'width', 'height'].some(key => key in guardedChanges)) {
                         newState.topTenSelection = "custom";
                     }
 
-                    if ('boardProfile' in changes) {
-                        const newBoardProfile = changes.boardProfile;
+                    if ('boardProfile' in guardedChanges) {
+                        const newBoardProfile = guardedChanges.boardProfile;
                         const board = boardData[newBoardProfile];
                         if (board) {
                             const comps = board.components;
@@ -1054,20 +1145,22 @@ const D_mm = Math.round(isMetric ? parseFloat(appState.height) : parseFloat(appS
                     }
                 }
 
-                // FEFCO standard boxType code (e.g., '0201', '0200', '0203', '0401')
                 const fefcoCleanCode = appState.fefcoStyle.split('_')[0];
                 const blankWidthMm = Number((results.blankDimensions.blankWidth * 25.4).toFixed(1));
                 const blankLengthMm = Number((results.blankDimensions.blankHeight * 25.4).toFixed(1));
                 const thicknessMm = Number(((currentBoard ? currentBoard.thickness : 0.125) * 25.4).toFixed(2));
                 const sanitizedMachineId = (appState.machineId || 'ffg-04').toLowerCase().replace(/[^a-z0-9-]/g, '-');
                 const jobIdentifier = `job-${Date.now()}`;
-
-                // Strict UUID v5 generation based on canonical namespace and unique input
                 const messageUuid = generateUuidV5(`cosi:setup-converting:${appState.siteId}:${sanitizedMachineId}:${jobIdentifier}`);
 
-                const internalLengthMm = Math.round((appState.unit === 'mm' ? parseFloat(appState.length) : parseFloat(appState.length) * 25.4));
-                const internalWidthMm = Math.round((appState.unit === 'mm' ? parseFloat(appState.width) : parseFloat(appState.width) * 25.4));
-                const internalHeightMm = Math.round((appState.unit === 'mm' ? parseFloat(appState.height) : parseFloat(appState.height) * 25.4));
+                const safeL = sanitizePositiveNumber(appState.length, 1);
+                const safeW = sanitizePositiveNumber(appState.width, 1);
+                const safeH = sanitizePositiveNumber(appState.height, 1);
+                const safeQty = Math.max(1, parseInt(appState.quantity, 10) || 1);
+
+                const internalLengthMm = Math.round((appState.unit === 'mm' ? safeL : safeL * 25.4));
+                const internalWidthMm = Math.round((appState.unit === 'mm' ? safeW : safeW * 25.4));
+                const internalHeightMm = Math.round((appState.unit === 'mm' ? safeH : safeH * 25.4));
 
                 return {
                     messageID: messageUuid,
@@ -1081,12 +1174,12 @@ const D_mm = Math.round(isMetric ? parseFloat(appState.height) : parseFloat(appS
                         jobSettings: {
                             jobRef: jobIdentifier.toUpperCase(),
                             targetQuantity: {
-                                value: parseInt(appState.quantity, 10) || 1000,
+                                value: safeQty,
                                 uom: "pcs"
                             }
                         },
                         article: {
-                            articleRef: appState.topTenSelection !== 'custom' ? appState.topTenSelection : `ART-${appState.length}x${appState.width}x${appState.height}`,
+                            articleRef: appState.topTenSelection !== 'custom' ? appState.topTenSelection : `ART-${safeL}x${safeW}x${safeH}`,
                             boxType: fefcoCleanCode
                         },
                         rawMaterial: {
@@ -1151,10 +1244,10 @@ const D_mm = Math.round(isMetric ? parseFloat(appState.height) : parseFloat(appS
                 setHandshakeState('dispatching');
                 setSetupResponsePayload(null);
 
-                // Simulate network hop across Level 3.5 broker to converting machine PLC & response
                 setTimeout(() => {
                     const responseUuid = generateUuidV5(`cosi:setup-response:${payload.messageID}:${Date.now()}`);
                     const responseEnvelope = {
+                        _simulated: true,
                         messageID: responseUuid,
                         correlationID: payload.messageID,
                         schemaId: "cosi:setup-response-payload:1.0",
@@ -1183,11 +1276,14 @@ const D_mm = Math.round(isMetric ? parseFloat(appState.height) : parseFloat(appS
                     flute1, flute2, margin, convertingCost, printUpcharge, freightAdder, setupFee, quantity, adderMode
                 } = appState;
 
-                const L_in = unit === 'mm' ? parseFloat(length) / 25.4 : parseFloat(length);
-                const W_in = unit === 'mm' ? parseFloat(width) / 25.4 : parseFloat(width);
-                const H_in = unit === 'mm' ? parseFloat(height) / 25.4 : parseFloat(height);
+                const safeL = sanitizePositiveNumber(length, 0);
+                const safeW = sanitizePositiveNumber(width, 0);
+                const safeH = sanitizePositiveNumber(height, 0);
+                const L_in = unit === 'mm' ? safeL / 25.4 : safeL;
+                const W_in = unit === 'mm' ? safeW / 25.4 : safeW;
+                const H_in = unit === 'mm' ? safeH / 25.4 : safeH;
 
-                if (isNaN(L_in) || isNaN(W_in) || isNaN(H_in) || L_in <= 0 || W_in <= 0 || H_in <= 0) {
+                if (L_in <= 0 || W_in <= 0 || H_in <= 0) {
                     setResults(r => ({ ...r, message: 'Please enter valid positive numbers for all CAD dimensions.', quoteResults: null, blankDimensions: null, wastePercentage: null, inchesOfRule: null }));
                     return;
                 }
@@ -1298,13 +1394,14 @@ const D_mm = Math.round(isMetric ? parseFloat(appState.height) : parseFloat(appS
                     engineFreightAdder = unit === 'mm' ? parseFloat(freightAdder) * 1.15 : parseFloat(freightAdder) || 0;
                 }
 
+                const safeQty = Math.max(1, parseInt(quantity, 10) || 1);
                 const pricingInputs = {
                     outerLiner: parseFloat(outerLiner) || 0, innerLiner: parseFloat(innerLiner) || 0,
                     middleLiner: parseFloat(middleLiner) || 0, medium1: parseFloat(medium1) || 0,
                     medium2: parseFloat(medium2) || 0, takeUpFactor1: parseFloat(flute1) || 0,
                     takeUpFactor2: board.type === 'doublewall' ? (parseFloat(flute2) || 0) : 0,
                     priceMsf: enginePriceMsf, blankAreaSqFt: blankAreaSqFt,
-                    quantity: parseInt(quantity) || 0, marginPercent: parseFloat(margin) || 0,
+                    quantity: safeQty, marginPercent: parseFloat(margin) || 0,
                     convertingCost: engineConvertingCost, printUpcharge: enginePrintUpcharge,
                     freightAdder: engineFreightAdder, setupFee: engineSetupFee,
                 };
@@ -1321,29 +1418,41 @@ const D_mm = Math.round(isMetric ? parseFloat(appState.height) : parseFloat(appS
 
             useEffect(() => {
                 const canvas = canvasRef.current;
-                const ctx = canvas ? canvas.getContext('2d') : null;
-                if (ctx && results.blankDimensions) {
-                    drawBlank(results.blankDimensions, canvas, ctx);
-                } else if (ctx) {
-                    ctx.clearRect(0, 0, canvas.width, canvas.height);
-                }
-            }, [results.blankDimensions]);
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                const redraw = () => {
+                    if (ctx && results.blankDimensions) {
+                        drawBlank(results.blankDimensions, canvas, ctx);
+                    } else if (ctx) {
+                        ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    }
+                };
+                redraw();
+
+                if (typeof ResizeObserver === 'undefined' || !canvas.parentElement) return;
+                const observer = new ResizeObserver(() => redraw());
+                observer.observe(canvas.parentElement);
+                return () => observer.disconnect();
+            }, [results.blankDimensions, isCosiModalOpen]);
 
             const handleDownload = (type) => {
                 const { blankDimensions } = results;
                 const { length, width, height, fefcoStyle, unit } = appState;
-                const L_in = unit === 'mm' ? parseFloat(length) / 25.4 : parseFloat(length);
-                const W_in = unit === 'mm' ? parseFloat(width) / 25.4 : parseFloat(width);
-                const H_in = unit === 'mm' ? parseFloat(height) / 25.4 : parseFloat(height);
+                const safeL = sanitizePositiveNumber(length, 0);
+                const safeW = sanitizePositiveNumber(width, 0);
+                const safeH = sanitizePositiveNumber(height, 0);
+                const L_in = unit === 'mm' ? safeL / 25.4 : safeL;
+                const W_in = unit === 'mm' ? safeW / 25.4 : safeW;
+                const H_in = unit === 'mm' ? safeH / 25.4 : safeH;
 
-                if (!blankDimensions || isNaN(L_in) || isNaN(W_in) || isNaN(H_in)) {
+                if (!blankDimensions || L_in <= 0 || W_in <= 0 || H_in <= 0) {
                     setResults(prev => ({...prev, message: 'Cannot generate file. Please check input dimensions.'}));
                     return;
                 }
 
-                const displayL = unit === 'mm' ? Math.round(parseFloat(length)) : parseFloat(length).toFixed(2);
-                const displayW = unit === 'mm' ? Math.round(parseFloat(width)) : parseFloat(width).toFixed(2);
-                const displayH = unit === 'mm' ? Math.round(parseFloat(height)) : parseFloat(height).toFixed(2);
+                const displayL = unit === 'mm' ? Math.round(safeL) : safeL.toFixed(2);
+                const displayW = unit === 'mm' ? Math.round(safeW) : safeW.toFixed(2);
+                const displayH = unit === 'mm' ? Math.round(safeH) : safeH.toFixed(2);
                 const fileNameStr = `FEFCO_${fefcoStyle}_${displayL}x${displayW}x${displayH}${unit}`;
 
                 if (type === 'dxf') {
@@ -1359,26 +1468,49 @@ const D_mm = Math.round(isMetric ? parseFloat(appState.height) : parseFloat(appS
                     URL.revokeObjectURL(url);
                     setResults(prev => ({...prev, message: 'DXF file downloaded successfully!'}));
                 } else if (type === 'pdf') {
-                 generatePdf(blankDimensions, fefcoStyle, L_in, W_in, H_in, unit, (msg) => setResults(prev => ({...prev, message: msg})), fileNameStr);
-             }
+                    generatePdf(blankDimensions, fefcoStyle, L_in, W_in, H_in, unit, (msg) => setResults(prev => ({...prev, message: msg})), fileNameStr);
+                }
             };
             
             const { blankDimensions, outsideDimensions, squareFootage, wastePercentage, quoteResults, message, inchesOfRule } = results;
            
             const formatDim = (val_in) => appState.unit === 'mm' ? Math.round(val_in * 25.4) + ' mm' : val_in.toFixed(3) + ' in';
             const currencySym = appState.unit === 'mm' ? '€' : '$';
+            const fxRate = appState.unit === 'mm' ? (1 / 1.15) : 1;
             
             const adderLabelSuffix = appState.adderMode === 'per_msf' 
                 ? (appState.unit === 'mm' ? '€/m²' : '$/msf') 
                 : (appState.unit === 'mm' ? '€/box' : '$/box');
 
-            const displayMaterialCost = quoteResults ? (appState.unit === 'mm' ? quoteResults.baseMaterialCost / 1.15 : quoteResults.baseMaterialCost) : 0;
-            const displayMargin = quoteResults ? (appState.unit === 'mm' ? quoteResults.marginAmount / 1.15 : quoteResults.marginAmount) : 0;
-            const displayConverting = quoteResults ? (appState.unit === 'mm' ? quoteResults.convertingPerBox / 1.15 : quoteResults.convertingPerBox) : 0;
-            const displayPrint = quoteResults ? (appState.unit === 'mm' ? quoteResults.printPerBox / 1.15 : quoteResults.printPerBox) : 0;
-            const displayFreight = quoteResults ? (appState.unit === 'mm' ? quoteResults.freightPerBox / 1.15 : quoteResults.freightPerBox) : 0;
-            const displayCostPerBox = quoteResults ? (appState.unit === 'mm' ? quoteResults.costPerBox / 1.15 : quoteResults.costPerBox) : 0;
-            const displayTotalCost = quoteResults ? (appState.unit === 'mm' ? quoteResults.totalCost / 1.15 : quoteResults.totalCost) : 0;
+            const displayMaterialCost = quoteResults ? quoteResults.baseMaterialCost * fxRate : 0;
+            const displayMargin = quoteResults ? quoteResults.marginAmount * fxRate : 0;
+            const displayConverting = quoteResults ? quoteResults.convertingPerBox * fxRate : 0;
+            const displayPrint = quoteResults ? quoteResults.printPerBox * fxRate : 0;
+            const displayFreight = quoteResults ? quoteResults.freightPerBox * fxRate : 0;
+            const displayCostPerBox = quoteResults ? quoteResults.costPerBox * fxRate : 0;
+            const displayTotalCost = quoteResults ? quoteResults.totalCost * fxRate : 0;
+
+            // EMBA run-time calculations
+            const selectedEmba = embaMachines[appState.embaModel] || embaMachines['245_QS_ULTIMA'];
+            const activeMaxSpm = (appState.twinFeedMode && selectedEmba.twinFeedMaxSpm)
+                ? selectedEmba.twinFeedMaxSpm
+                : selectedEmba.maxSpeedSpm;
+            const effPct = Math.min(100, Math.max(10, parseFloat(appState.efficiencyPercent) || 75));
+            const effectiveSpm = activeMaxSpm * (effPct / 100);
+            const outs = Math.max(1, parseInt(appState.outsPerSheet, 10) || 1);
+            const safeQty = Math.max(1, parseInt(appState.quantity, 10) || 1);
+            const sheetsRequired = Math.ceil(safeQty / outs);
+            const runMinutes = effectiveSpm > 0 ? sheetsRequired / effectiveSpm : 0;
+            const makereadyMin = Math.max(0, parseFloat(appState.makereadyMinutes) || 0);
+            const totalMinutes = runMinutes + makereadyMin;
+            const avgKva = (selectedEmba.powerConsumptionKva[0] + selectedEmba.powerConsumptionKva[1]) / 2;
+            const estKwh = avgKva * (totalMinutes / 60);
+
+            const boardCaliperMm = (boardData[appState.boardProfile]?.thickness || 0.125) * 25.4;
+            const caliperOk = boardCaliperMm >= selectedEmba.minCaliperMm && boardCaliperMm <= selectedEmba.maxCaliperMm;
+            const blankWidthMm = blankDimensions ? blankDimensions.blankWidth * 25.4 : 0;
+            const blankHeightMm = blankDimensions ? blankDimensions.blankHeight * 25.4 : 0;
+            const widthFits = !blankDimensions || blankWidthMm <= selectedEmba.maxUnfoldedWidthMm;
 
             const handleAdderModeChange = (newMode) => {
                 if (newMode === appState.adderMode) return;
@@ -1429,8 +1561,7 @@ const D_mm = Math.round(isMetric ? parseFloat(appState.height) : parseFloat(appS
                             <span>corru</span><span className="text-orange-500 text-5xl md:text-6xl font-normal mx-1" style={{ transform: 'translateY(2px)' }}>~</span><span className="font-black">CAD</span>
                         </h1>
                         <div className="mt-1 flex items-center justify-center gap-2">
-                            <span className="text-md text-gray-700 font-semibold">v3.1 - Precision CAD and Estimating</span>
-                            
+                            <span className="text-md text-gray-700 font-semibold">v3.3 - Precision CAD, Estimating &amp; EMBA Run Time</span>
                         </div>
                     </div>
 
@@ -1461,15 +1592,15 @@ const D_mm = Math.round(isMetric ? parseFloat(appState.height) : parseFloat(appS
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700">Length (L) ({appState.unit})</label>
-                                        <input type="number" value={appState.length} onChange={e => handleStateChange({ length: e.target.value })} className="mt-1 block w-full p-2 border border-gray-300 rounded-md"/>
+                                        <input type="number" min="1" value={appState.length} onChange={e => handleStateChange({ length: e.target.value })} className="mt-1 block w-full p-2 border border-gray-300 rounded-md"/>
                                     </div>
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700">Width (W) ({appState.unit})</label>
-                                        <input type="number" value={appState.width} onChange={e => handleStateChange({ width: e.target.value })} className="mt-1 block w-full p-2 border border-gray-300 rounded-md"/>
+                                        <input type="number" min="1" value={appState.width} onChange={e => handleStateChange({ width: e.target.value })} className="mt-1 block w-full p-2 border border-gray-300 rounded-md"/>
                                     </div>
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700">Height (H) ({appState.unit})</label>
-                                        <input type="number" value={appState.height} onChange={e => handleStateChange({ height: e.target.value })} className="mt-1 block w-full p-2 border border-gray-300 rounded-md"/>
+                                        <input type="number" min="1" value={appState.height} onChange={e => handleStateChange({ height: e.target.value })} className="mt-1 block w-full p-2 border border-gray-300 rounded-md"/>
                                     </div>
                                     <div className="md:col-span-2">
                                         <label className="block text-sm font-medium text-gray-700">FEFCO Style</label>
@@ -1485,6 +1616,7 @@ const D_mm = Math.round(isMetric ? parseFloat(appState.height) : parseFloat(appS
                                     </div>
                                 </div>
                             </div>
+
                             <div>
                                 <h2 className="section-title">Precision Estimating Inputs</h2>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1567,6 +1699,114 @@ const D_mm = Math.round(isMetric ? parseFloat(appState.height) : parseFloat(appS
                                     </div>
                                 </div>
                             </div>
+
+                            {/* EMBA QS ULTIMA™ Production Speed & Run Time Calculator */}
+                            <div>
+                                <h2 className="section-title">Production Speed &amp; Run Time (EMBA QS ULTIMA™)</h2>
+                                <div className="p-4 border rounded-md bg-slate-50 space-y-4">
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                        <div className="md:col-span-2">
+                                            <label className="block text-sm font-medium text-gray-700">Machine Model</label>
+                                            <select
+                                                value={appState.embaModel}
+                                                onChange={(e) => handleStateChange({ embaModel: e.target.value })}
+                                                className="mt-1 block w-full p-2 border border-gray-300 rounded-md bg-white"
+                                            >
+                                                {Object.entries(embaMachines).map(([key, m]) => (
+                                                    <option key={key} value={key}>{m.name} (max {m.maxSpeedSpm} spm)</option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                        <div className="flex items-end">
+                                            <label className="inline-flex items-center gap-2 text-sm font-medium text-gray-700 pb-2 cursor-pointer">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={Boolean(appState.twinFeedMode && selectedEmba.twinFeedMaxSpm)}
+                                                    disabled={!selectedEmba.twinFeedMaxSpm}
+                                                    onChange={(e) => handleStateChange({ twinFeedMode: e.target.checked })}
+                                                    className="rounded border-gray-300 text-indigo-600 disabled:opacity-40"
+                                                />
+                                                <span>TwinFeed / DualBox</span>
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700">Effective Speed (%)</label>
+                                            <input
+                                                type="number"
+                                                min="10"
+                                                max="100"
+                                                value={appState.efficiencyPercent}
+                                                onChange={(e) => handleStateChange({ efficiencyPercent: e.target.value })}
+                                                className="mt-1 block w-full p-2 border border-gray-300 rounded-md bg-white"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700">Makeready (min)</label>
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                value={appState.makereadyMinutes}
+                                                onChange={(e) => handleStateChange({ makereadyMinutes: e.target.value })}
+                                                className="mt-1 block w-full p-2 border border-gray-300 rounded-md bg-white"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700">Outs / Sheet</label>
+                                            <select
+                                                value={appState.outsPerSheet}
+                                                onChange={(e) => handleStateChange({ outsPerSheet: parseInt(e.target.value, 10) })}
+                                                className="mt-1 block w-full p-2 border border-gray-300 rounded-md bg-white"
+                                            >
+                                                <option value={1}>1-Out</option>
+                                                <option value={2}>2-Out</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 bg-white p-3 rounded-md border border-slate-200 text-xs">
+                                        <div>
+                                            <span className="text-gray-500 block">Effective Speed</span>
+                                            <span className="font-mono font-bold text-slate-800">{Math.round(effectiveSpm)} sheets/min</span>
+                                            <span className="text-[10px] text-gray-400 block">({Math.round(effectiveSpm * 60).toLocaleString()} /hr)</span>
+                                        </div>
+                                        <div>
+                                            <span className="text-gray-500 block">Sheets Needed</span>
+                                            <span className="font-mono font-bold text-slate-800">{sheetsRequired.toLocaleString()}</span>
+                                            <span className="text-[10px] text-gray-400 block">for {safeQty.toLocaleString()} pcs</span>
+                                        </div>
+                                        <div>
+                                            <span className="text-gray-500 block">Run / Total Time</span>
+                                            <span className="font-mono font-bold text-indigo-700">{runMinutes.toFixed(1)} / {totalMinutes.toFixed(1)} min</span>
+                                            <span className="text-[10px] text-gray-400 block">({(totalMinutes / 60).toFixed(2)} hrs)</span>
+                                        </div>
+                                        <div>
+                                            <span className="text-gray-500 block">Est. Power</span>
+                                            <span className="font-mono font-bold text-slate-800">{estKwh.toFixed(1)} kWh</span>
+                                            <span className="text-[10px] text-gray-400 block">{selectedEmba.powerConsumptionKva[0]}–{selectedEmba.powerConsumptionKva[1]} kVA</span>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+                                        <span>{selectedEmba.notes} • Max unfolded width: {selectedEmba.maxUnfoldedWidthMm} mm</span>
+                                        <div className="flex items-center gap-2">
+                                            <span className={`px-2 py-0.5 rounded font-semibold ${caliperOk ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                                                Caliper {boardCaliperMm.toFixed(2)} mm {caliperOk ? 'OK' : 'Out of range'}
+                                            </span>
+                                            <span className={`px-2 py-0.5 rounded font-semibold ${widthFits ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}`}>
+                                                Blank W {Math.round(blankWidthMm)} mm {widthFits ? 'Fits' : 'Exceeds max'}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    {blankDimensions && blankHeightMm > selectedEmba.maxPrintAreaMm[1] && (
+                                        <div className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-2.5 py-1.5">
+                                            Blank length ({Math.round(blankHeightMm)} mm) exceeds {selectedEmba.name} nominal print area length ({selectedEmba.maxPrintAreaMm[1]} mm) — verify feed/print limits.
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
                         </div>
                         
                         <div className="bg-white p-6 rounded-lg shadow-sm space-y-6">
@@ -1578,9 +1818,9 @@ const D_mm = Math.round(isMetric ? parseFloat(appState.height) : parseFloat(appS
                                     <div className="bg-white p-4 rounded-md shadow-inner text-sm space-y-1 mb-4">
                                         <h3 className="font-semibold text-gray-800 mb-2">Calculated Dimensions:</h3>
                                         <div className="grid grid-cols-2 gap-x-4">
-                                            <span>Internal L:</span><span className="font-medium text-right">{appState.unit === 'mm' ? Math.round(parseFloat(appState.length)) + ' mm' : parseFloat(appState.length).toFixed(3) + ' in'}</span>
-                                            <span>Internal W:</span><span className="font-medium text-right">{appState.unit === 'mm' ? Math.round(parseFloat(appState.width)) + ' mm' : parseFloat(appState.width).toFixed(3) + ' in'}</span>
-                                            <span>Internal H:</span><span className="font-medium text-right">{appState.unit === 'mm' ? Math.round(parseFloat(appState.height)) + ' mm' : parseFloat(appState.height).toFixed(3) + ' in'}</span>
+                                            <span>Internal L:</span><span className="font-medium text-right">{appState.unit === 'mm' ? Math.round(sanitizePositiveNumber(appState.length, 1)) + ' mm' : sanitizePositiveNumber(appState.length, 1).toFixed(3) + ' in'}</span>
+                                            <span>Internal W:</span><span className="font-medium text-right">{appState.unit === 'mm' ? Math.round(sanitizePositiveNumber(appState.width, 1)) + ' mm' : sanitizePositiveNumber(appState.width, 1).toFixed(3) + ' in'}</span>
+                                            <span>Internal H:</span><span className="font-medium text-right">{appState.unit === 'mm' ? Math.round(sanitizePositiveNumber(appState.height, 1)) + ' mm' : sanitizePositiveNumber(appState.height, 1).toFixed(3) + ' in'}</span>
                                         </div>
                                         <div className="border-t my-2"></div>
                                         <div className="grid grid-cols-2 gap-x-4">
@@ -1681,7 +1921,7 @@ const D_mm = Math.round(isMetric ? parseFloat(appState.height) : parseFloat(appS
                                         </div>
                                         <div className="mt-4 text-center">
                                             <label className="block text-sm font-medium text-gray-700 mb-1">Quantity</label>
-                                            <input type="number" value={appState.quantity} onChange={e => handleStateChange({ quantity: e.target.value })} className="w-full p-2 rounded-md mb-2 border-gray-300"/>
+                                            <input type="number" min="1" value={appState.quantity} onChange={e => handleStateChange({ quantity: e.target.value })} className="w-full p-2 rounded-md mb-2 border-gray-300"/>
                                             <div className="bg-white p-3 rounded-md">
                                                 <span className="text-gray-600">Total Cost:</span>
                                                 <span className="final-quote-value text-2xl font-bold ml-2">{currencySym}{displayTotalCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
@@ -1725,11 +1965,11 @@ const D_mm = Math.round(isMetric ? parseFloat(appState.height) : parseFloat(appS
                                         <div>
                                             <div className="flex items-center gap-2">
                                                 <h3 className="text-lg font-bold">COSI 1.0 Machine Setup &amp; MQTT Telemetry</h3>
-                                                <span className="bg-emerald-500/20 text-emerald-300 text-[10px] px-2 py-0.5 rounded-full font-bold border border-emerald-500/30">
-                                                    100% SPEC COMPLIANT
+                                                <span className="bg-amber-500/20 text-amber-300 text-[10px] px-2 py-0.5 rounded-full font-bold border border-amber-500/30">
+                                                    SIMULATED LOCAL HANDSHAKE
                                                 </span>
                                             </div>
-                                            <p className="text-xs text-slate-400">VDW/FEFCO Standard • Level 3.5 MQTT Dispatch &amp; Handshake</p>
+                                            <p className="text-xs text-slate-400">VDW/FEFCO Draft Payload • No Live MQTT Broker Connection</p>
                                         </div>
                                     </div>
                                     <button 
@@ -1741,7 +1981,6 @@ const D_mm = Math.round(isMetric ? parseFloat(appState.height) : parseFloat(appS
                                 </div>
 
                                 <div className="p-6 space-y-6 max-h-[75vh] overflow-y-auto">
-                                    {/* MQTT Connection & Network Hierarchy Grid */}
                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-lg border border-slate-200">
                                         <div>
                                             <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Site ID (&lt;site&gt;)</label>
@@ -1782,12 +2021,11 @@ const D_mm = Math.round(isMetric ? parseFloat(appState.height) : parseFloat(appS
                                             {isBrokerInsecure ? (
                                                 <span className="text-[10px] text-red-600 font-medium">Port 1883 is forbidden by Sec 2.3.1. Use port 8883 over TLS.</span>
                                             ) : (
-                                                <span className="text-[10px] text-emerald-600">Encrypted Level 3.5 transport ready</span>
+                                                <span className="text-[10px] text-emerald-600">Encrypted Level 3.5 transport target (simulation only)</span>
                                             )}
                                         </div>
                                     </div>
 
-                                    {/* Topic Hierarchy Reference */}
                                     <div className="bg-indigo-50/60 border border-indigo-100 rounded-lg p-3 text-xs space-y-1.5 font-mono">
                                         <div className="flex flex-wrap items-center justify-between text-indigo-900">
                                             <span className="font-semibold text-gray-600 font-sans">Inbound Setup Topic (IT → Machine):</span>
@@ -1799,7 +2037,6 @@ const D_mm = Math.round(isMetric ? parseFloat(appState.height) : parseFloat(appS
                                         </div>
                                     </div>
 
-                                    {/* JSON Envelope Viewer */}
                                     <div>
                                         <div className="flex justify-between items-center mb-2">
                                             <span className="text-xs font-bold text-gray-700 uppercase tracking-wider flex items-center gap-2">
@@ -1830,43 +2067,41 @@ const D_mm = Math.round(isMetric ? parseFloat(appState.height) : parseFloat(appS
                                         </pre>
                                     </div>
 
-                                    {/* Setup Handshake Live Inspection */}
                                     {setupResponsePayload && (
-                                        <div className="border border-emerald-300 bg-emerald-50/50 rounded-lg p-4 space-y-3">
+                                        <div className="border border-amber-300 bg-amber-50/50 rounded-lg p-4 space-y-3">
                                             <div className="flex items-center justify-between">
-                                                <div className="flex items-center gap-2 text-emerald-900 font-bold text-xs uppercase tracking-wider">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-600"><polyline points="20 6 9 17 4 12"/></svg>
-                                                    Handshake Verified: Machine Returned `setup-response`
+                                                <div className="flex items-center gap-2 text-amber-900 font-bold text-xs uppercase tracking-wider">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="text-amber-600"><polyline points="20 6 9 17 4 12"/></svg>
+                                                    Simulated Local Handshake: Mock `setup-response` Generated
                                                 </div>
-                                                <span className="text-[11px] font-mono bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded font-bold">
-                                                    result: {setupResponsePayload.payload.result}
+                                                <span className="text-[11px] font-mono bg-amber-200 text-amber-900 px-2 py-0.5 rounded font-bold">
+                                                    result: {setupResponsePayload.payload.result} (MOCK)
                                                 </span>
                                             </div>
 
-                                            <div className="text-xs text-emerald-800 space-y-1">
-                                                <p><strong>Correlation ID:</strong> <code className="font-mono bg-white px-1 py-0.5 rounded border border-emerald-200">{setupResponsePayload.correlationID}</code></p>
-                                                <p className="text-[11px] text-emerald-700">Matches inbound <code>messageID</code> precisely as mandated by Technical Guide Section 4.8.</p>
+                                            <div className="text-xs text-amber-900 space-y-1">
+                                                <p><strong>Correlation ID:</strong> <code className="font-mono bg-white px-1 py-0.5 rounded border border-amber-200">{setupResponsePayload.correlationID}</code></p>
+                                                <p className="text-[11px] text-amber-800">Generated locally in-browser via <code>setTimeout</code>; not an ACK from a converting PLC.</p>
                                             </div>
 
-                                            <pre className="bg-slate-900 text-emerald-300 p-3 rounded-md text-[11px] font-mono overflow-x-auto border border-emerald-200">
+                                            <pre className="bg-slate-900 text-emerald-300 p-3 rounded-md text-[11px] font-mono overflow-x-auto border border-amber-200">
                                                 {JSON.stringify(setupResponsePayload, null, 2)}
                                             </pre>
                                         </div>
                                     )}
 
-                                    {/* Spec Compliance Matrix Breakdown */}
                                     <div className="bg-slate-50 border border-slate-200 p-4 rounded-lg text-xs text-slate-700 space-y-2">
                                         <div className="font-bold text-slate-900 flex items-center gap-1.5">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-indigo-600"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/></svg>
-                                            COSI 1.0 Verified Compliance Architecture:
+                                            COSI 1.0 Payload Structure (Validate Against Official Schemas Before Production):
                                         </div>
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px]">
-                                            <div className="flex items-center gap-1.5 text-emerald-800"><span className="text-emerald-600 font-bold">✓</span> <strong>Envelope Status:</strong> Set to active machine state <code>setup</code></div>
-                                            <div className="flex items-center gap-1.5 text-emerald-800"><span className="text-emerald-600 font-bold">✓</span> <strong>Message ID:</strong> Lowercase hyphenated UUID v5 (no prefix)</div>
-                                            <div className="flex items-center gap-1.5 text-emerald-800"><span className="text-emerald-600 font-bold">✓</span> <strong>Asset Class:</strong> <code>setup-converting</code> with <code>messageType: cos</code></div>
-                                            <div className="flex items-center gap-1.5 text-emerald-800"><span className="text-emerald-600 font-bold">✓</span> <strong>Schema ID:</strong> <code>cosi:setup-converting-payload:1.0</code></div>
-                                            <div className="flex items-center gap-1.5 text-emerald-800"><span className="text-emerald-600 font-bold">✓</span> <strong>Data Model:</strong> Standard <code>jobSettings</code>, <code>article</code>, <code>rawMaterial</code>, <code>machineSettings</code></div>
-                                            <div className="flex items-center gap-1.5 text-emerald-800"><span className="text-emerald-600 font-bold">✓</span> <strong>Extensibility:</strong> CAD creases placed in <code>customProps</code></div>
+                                            <div className="flex items-center gap-1.5 text-slate-800"><span className="text-indigo-600 font-bold">•</span> <strong>Envelope Status:</strong> Uses <code>setup</code> with <code>messageType: cos</code></div>
+                                            <div className="flex items-center gap-1.5 text-slate-800"><span className="text-indigo-600 font-bold">•</span> <strong>Message ID:</strong> Lowercase hyphenated UUID v5 (no prefix)</div>
+                                            <div className="flex items-center gap-1.5 text-slate-800"><span className="text-indigo-600 font-bold">•</span> <strong>Asset Class:</strong> <code>setup-converting</code> payload</div>
+                                            <div className="flex items-center gap-1.5 text-slate-800"><span className="text-indigo-600 font-bold">•</span> <strong>Schema ID:</strong> <code>cosi:setup-converting-payload:1.0</code></div>
+                                            <div className="flex items-center gap-1.5 text-slate-800"><span className="text-indigo-600 font-bold">•</span> <strong>Data Model:</strong> <code>jobSettings</code>, <code>article</code>, <code>rawMaterial</code>, <code>machineSettings</code></div>
+                                            <div className="flex items-center gap-1.5 text-slate-800"><span className="text-indigo-600 font-bold">•</span> <strong>Extensibility:</strong> CAD creases placed in <code>customProps</code></div>
                                         </div>
                                     </div>
                                 </div>
@@ -1879,7 +2114,7 @@ const D_mm = Math.round(isMetric ? parseFloat(appState.height) : parseFloat(appS
                                             className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold py-2.5 px-4 rounded-md flex items-center gap-1.5 transition-colors disabled:opacity-50 shadow-sm"
                                         >
                                             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-                                            {handshakeState === 'dispatching' ? 'Publishing over TLS :8883...' : 'Execute Inbound Setup Handshake'}
+                                            {handshakeState === 'dispatching' ? 'Simulating Local Hop...' : 'Run Simulated Local Handshake'}
                                         </button>
                                     </div>
 
@@ -1913,3 +2148,5 @@ const D_mm = Math.round(isMetric ? parseFloat(appState.height) : parseFloat(appS
     </script>
 </body>
 </html>
+
+```
